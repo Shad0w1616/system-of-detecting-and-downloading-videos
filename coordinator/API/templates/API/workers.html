@@ -1,0 +1,14 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}Рабочие серверы · ЛЕС{% endblock %}
+{% block content %}
+<div class="farm-toolbar"><span id="workers-refresh" class="muted">Загрузка актуального состояния…</span>
+{% if perms.API.view_workeraudit %}<a class="button secondary" href="{% url 'worker-audit' %}">Журнал серверов</a>{% endif %}
+{% if perms.API.add_worker %}<button type="button" data-modal-open="new-worker-modal">{% include 'API/icon.html' with icon='plus' %} Добавить сервер</button>{% endif %}</div>
+<div class="worker-grid">
+{% for worker in workers %}{% include 'API/worker_card.html' %}
+{% empty %}<p class="card empty">Пока нет рабочих серверов.</p>{% endfor %}
+</div>
+{% if perms.API.add_worker %}<dialog class="form-modal" id="new-worker-modal" aria-label="Добавить сервер"><button type="button" class="secondary modal-close" aria-label="Закрыть">×</button><iframe title="Добавить сервер" src="{% url 'new-worker' %}?modal=1"></iframe></dialog>{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'API/workers.js' %}?v=20261204c" defer></script>{% endblock %}

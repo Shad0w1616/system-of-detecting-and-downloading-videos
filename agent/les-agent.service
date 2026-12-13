@@ -1,0 +1,23 @@
+[Unit]
+Description=LES Kinescope download agent (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=les-agent
+Group=les-agent
+WorkingDirectory=/opt/les
+EnvironmentFile=/etc/les-agent/agent-%i.env
+ExecStart=/opt/les/.venv/bin/python -m agent --worker-id %i --storage /srv/les/videos
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/srv/les/videos
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

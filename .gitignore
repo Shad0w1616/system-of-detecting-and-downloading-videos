@@ -1,0 +1,38 @@
+# Python Cache
+__pycache__/
+
+# Виртуальные окружения
+.venv
+
+# Важные данные
+.env
+.local/
+*.sqlite3
+ansible/inventory.ini
+ansible/group_vars/agents.yml
+ansible/group_vars/agents-vault.yml
+ansible/host_vars/*.yml
+output
+
+# Local deployment secrets (including nested per-host Vault files)
+ansible/host_vars/**/*.yml
+ansible/host_vars/**/*.yaml
+ansible/group_vars/**/*.yml
+ansible/group_vars/**/*.yaml
+!ansible/**/*.example
+.env.*
+!.env.example
+*.key
+*.pem
+*.dump
+*.sqlite3-*
+*.before-nfs
+tmp/
+.pytest_cache/*.crt
+*.log
+*.mp4
+*.m3u8
+*.sealed
+*.bak
+*.sql
+

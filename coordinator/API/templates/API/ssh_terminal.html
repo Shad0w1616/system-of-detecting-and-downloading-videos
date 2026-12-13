@@ -1,0 +1,39 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}SSH · {{ worker.name }}{% endblock %}
+{% block extra_head %}{% if ssh_enabled and ssh_shell %}<link rel="stylesheet" href="{% static 'API/vendor/xterm-6.0.0/xterm.css' %}">{% endif %}{% endblock %}
+{% block content %}
+<h1>SSH-терминал · {{ worker.name }} · #{{ worker.pk }}</h1>
+{% if ssh_enabled and ssh_shell %}
+<p>Интерактивная консоль Linux от учётной записи <code>les-shell</code>. Сессия — до 10 минут, отключение после 2 минут без ввода.</p>
+<div id="ssh-shell" class="card shell-card" data-path="/ws/workers/{{ worker.pk }}/terminal/">
+  <div class="actions"><button id="shell-connect" type="button">Подключиться</button><button id="shell-disconnect" class="secondary" type="button" disabled>Отключиться</button></div>
+  <p id="shell-status" role="status">Не подключено</p>
+  <div id="shell-screen" class="shell-screen" aria-label="Интерактивная консоль Linux"></div>
+</div>
+{% else %}
+<p>Диагностика от ограниченной учётной записи les-console. Сессия — до 10 минут,
+отключение после 2 минут без команд. Действия записываются в журнал серверов.</p>
+<p>Доступные команды: {% for command in commands %}<code>{{ command }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.
+Произвольный shell, sudo, редакторы и команды изменения системы отключены.</p>
+{% if ssh_enabled %}
+<div id="ssh-terminal" data-path="/ws/workers/{{ worker.pk }}/terminal/">
+<div class="actions"><button id="ssh-connect" type="button">Подключиться</button>
+<button id="ssh-disconnect" class="secondary" type="button" disabled>Отключиться</button></div>
+<p id="ssh-status" role="status">Не подключено</p>
+<pre id="ssh-output" aria-label="Вывод SSH" style="white-space:pre-wrap;max-height:28rem;overflow:auto"></pre>
+<form id="ssh-form" class="filters"><label>Команда
+<input id="ssh-command" maxlength="100" autocomplete="off" spellcheck="false" placeholder="help" disabled>
+</label>
+<button id="ssh-send" disabled>Выполнить</button></form></div>
+{% else %}<p>Терминал ещё не настроен. Администратору координатора нужно создать
+учётную запись les-console на ВМ, импортировать ключи и включить LES_SSH_ENABLED.
+Инструкция: docs/submission/15-SSH-TERMINAL.md.</p>{% endif %}
+{% endif %}
+<div class="actions"><a class="button secondary" href="{% url 'worker-audit' %}">Журнал действий</a><a class="button secondary" href="{% url 'workers-page' %}">К серверам</a></div>
+{% endblock %}
+{% block scripts %}{% if ssh_enabled and ssh_shell %}
+<script src="{% static 'API/vendor/xterm-6.0.0/xterm.js' %}" defer></script>
+<script src="{% static 'API/vendor/addon-fit-0.11.0/addon-fit.js' %}" defer></script>
+<script src="{% static 'API/ssh_shell.js' %}?v=20261204b" defer></script>
+{% else %}<script src="{% static 'API/ssh_terminal.js' %}?v=20261204b" defer></script>{% endif %}{% endblock %}

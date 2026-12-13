@@ -1,0 +1,132 @@
+name: les
+x-app: &app
+  image: ${COMPOSE_PROJECT_NAME:-les}-coordinator:local
+  pull_policy: never
+  restart: unless-stopped
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
+  volumes:
+    - settings:/run/les:ro
+    - static:/app/.local/static
+    - public-ca:/ca:ro
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_DB: ${LES_COMPOSE_DATABASE:-les}
+    POSTGRES_USER: les
+    DJANGO_DEBUG: "0"
+    DJANGO_BEHIND_HTTPS_PROXY: "1"
+    LES_PANEL_ANSIBLE: "1"
+    LES_VM_RELAY: ${LES_VM_RELAY:-}
+services:
+  vm-relay:
+    image: ${COMPOSE_PROJECT_NAME:-les}-coordinator:local
+    pull_policy: never
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: [python, /app/deploy/compose/vm_relay.py]
+    command: ['--bind', '0.0.0.0', '--port', '18500', '--subnet', '${LES_VM_SUBNET:-192.168.56.0/24}', '--key-file', '/run/les/django-key']
+    volumes:
+      - settings:/run/les:ro
+    depends_on:
+      init: {condition: service_completed_successfully}
+  init:
+    <<: *app
+    build: .
+    restart: "no"
+    network_mode: host
+    volumes:
+      - settings:/run/les
+      - endpoint:/endpoint
+      - db-password:/db-secret
+    environment:
+      LES_HOST: ${LES_HOST:-}
+      LES_PORT: ${LES_PORT:-8443}
+    command: [init]
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+    environment:
+      POSTGRES_DB: les
+      POSTGRES_USER: les
+      POSTGRES_PASSWORD_FILE: /db-secret/password
+    volumes:
+      - database:/var/lib/postgresql
+      - db-password:/db-secret:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U les -d les"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+    command: [migrate]
+  web:
+    <<: *app
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${LES_COMPOSE_DATABASE:-les}
+      POSTGRES_USER: les
+      DJANGO_DEBUG: "0"
+      DJANGO_BEHIND_HTTPS_PROXY: "1"
+      LES_PANEL_ANSIBLE: "1"
+      LES_SSH_ENABLED: ${LES_SSH_ENABLED:-1}
+      LES_SSH_SHELL_WORKERS: ${LES_COMPOSE_SSH_SHELL_WORKERS:-}
+      LES_SSH_CREDENTIAL_DIR: /run/les-ssh
+      LES_VM_RELAY: ${LES_VM_RELAY:-}
+    volumes:
+      - settings:/run/les:ro
+      - static:/app/.local/static
+      - public-ca:/ca:ro
+      - ssh-credentials:/run/les-ssh
+      - previews:/app/.local/previews
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [web]
+  recovery:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [manage, recover_leases, --loop]
+  automation:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [manage, run_agent_deployments, --loop]
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["${LES_PORT:-8443}:8443"]
+    volumes:
+      - proxy-data:/data
+      - static:/srv/static:ro
+      - public-ca:/ca
+      - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro
+      - endpoint:/endpoint:ro
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        export LES_HOST=$$(cat /endpoint/host)
+        (until [ -s /data/caddy/pki/authorities/local/root.crt ]; do sleep 1; done; cp /data/caddy/pki/authorities/local/root.crt /ca/root.tmp && mv /ca/root.tmp /ca/root.crt) &
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${LES_DOCKER_SUBNET:-10.254.231.0/24}
+          gateway: ${LES_DOCKER_GATEWAY:-10.254.231.1}
+volumes:
+  previews:
+  ssh-credentials:
+  db-password:
+  database:
+  settings:
+  endpoint:
+  proxy-data:
+  public-ca:
+  static:

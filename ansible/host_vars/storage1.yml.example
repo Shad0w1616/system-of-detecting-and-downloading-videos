@@ -1,0 +1,17 @@
+ansible_host: 192.0.2.110
+ansible_user: ubuntu
+storage_export_path: /srv/les/shared
+storage_clients:
+  - 192.0.2.103
+  - 192.0.2.104
+  - 192.0.2.105
+agent_shared_storage_id: les-lab-storage-01
+agent_storage_only: true
+agent_nfs_source: ''
+agent_storage_path: /srv/les/shared
+agent_state_path: /var/lib/les-agent
+# Create a separate server named "Хранилище" in the coordinator, then use its ID
+# and token (agent_token belongs in host_vars/storage1/vault.yml).
+agent_worker_id: 5
+agent_parallelism: 1
+agent_retries: 3

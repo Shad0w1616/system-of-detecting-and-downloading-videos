@@ -1,0 +1,34 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}Задачи · ЛЕС{% endblock %}
+{% block content %}
+<div class="farm-toolbar task-tools">
+  <button type="button" data-modal-open="new-job-modal">＋ Новая задача</button>
+  <nav class="farm-chips" aria-label="Состояние задач">
+    {% for value, label in task_filters %}<a class="button secondary" href="{% querystring status=value %}" {% if state == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get" class="task-search">
+    <input type="hidden" name="status" value="{{ state }}">
+    <label class="sr-only" for="task-query">Поиск задач</label><input id="task-query" name="q" type="search" value="{{ query }}" placeholder="Название задачи">
+    <button class="secondary">Найти</button>
+  </form>
+</div>
+<div id="dashboard-jobs" class="farm-task-list">{% include 'API/task_rows.html' %}</div>
+{% if page_count > 1 %}
+<nav class="pagination" aria-label="Страницы задач">
+  <span class="page-count">Страница <strong>{{ page_number }}</strong> из {{ page_count }} · {{ total_jobs }} задач</span>
+  <div class="actions">
+    {% if page_number > 1 %}<a class="button secondary" rel="prev" href="{% querystring page=page_number|add:'-1' %}">← Назад</a>{% endif %}
+    {% if page_number < page_count %}<a class="button secondary" rel="next" href="{% querystring page=page_number|add:'1' %}">Далее →</a>{% endif %}
+  </div>
+  <form method="get" action="{{ request.path }}">
+    {% for key, value in request.GET.items %}{% if key != 'page' and key != 'fragment' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <label>Номер страницы <input name="page" type="number" inputmode="numeric" min="1" max="{{ page_count }}" value="{{ page_number }}" required></label>
+    <button class="secondary">Перейти</button>
+  </form>
+</nav>
+{% endif %}
+<p id="dashboard-refresh" class="muted" role="status"></p>
+<dialog class="form-modal" id="new-job-modal" aria-label="Новая задача"><button type="button" class="secondary modal-close" aria-label="Закрыть">×</button><iframe title="Новая задача" src="{% url 'new-job' %}?modal=1"></iframe></dialog>
+{% endblock %}
+{% block scripts %}<script src="{% static 'API/dashboard.js' %}?v=20261204" defer></script>{% endblock %}

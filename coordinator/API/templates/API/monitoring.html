@@ -1,0 +1,44 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}Мониторинг · ЛЕС{% endblock %}
+{% block extra_head %}{% if can_terminal and ssh_enabled %}<link rel="stylesheet" href="{% static 'API/vendor/xterm-6.0.0/xterm.css' %}">{% endif %}{% endblock %}
+{% block content %}
+<div id="farm-monitor" data-workers-url="/api/workers?panel=1">
+  <div class="farm-toolbar">
+    <div class="farm-chips" aria-label="Серверы">
+      <button type="button" class="secondary" data-monitor-worker="" aria-pressed="true">Вся ферма</button>
+      {% for worker in workers %}<button type="button" class="secondary" data-monitor-worker="{{ worker.pk }}" aria-pressed="false">{{ worker.name }}</button>{% endfor %}
+    </div>
+    <label class="monitor-window">Окно <select data-monitor-window><option value="60">60 с</option><option value="300" selected>5 мин</option><option value="900">15 мин</option></select></label>
+    <button type="button" class="secondary" data-monitor-pause aria-pressed="false">Пауза</button>
+  </div>
+  <div class="farm-monitor-grid">
+    <section class="card farm-panel"><header class="farm-card-head">{% include 'API/icon.html' with icon='cpu' %}<h2>CPU</h2><span data-current="cpu"></span></header><div class="farm-card-body"><canvas class="farm-chart" data-chart="cpu" role="img" aria-label="Загрузка CPU"></canvas><p class="muted chart-note" data-chart-note="cpu"></p></div></section>
+    <section class="card farm-panel"><header class="farm-card-head">{% include 'API/icon.html' with icon='ram' %}<h2>Память</h2><span data-current="memory"></span></header><div class="farm-card-body"><canvas class="farm-chart" data-chart="memory" role="img" aria-label="Загрузка памяти"></canvas><p class="muted chart-note" data-chart-note="memory"></p></div></section>
+    <section class="card farm-panel"><header class="farm-card-head">{% include 'API/icon.html' with icon='hdd' %}<h2>Диск · I/O</h2><span data-current="disk"></span></header><div class="farm-card-body"><canvas class="farm-chart" data-chart="disk" role="img" aria-label="Скорость чтения и записи на диск"></canvas><p class="muted chart-note" data-chart-note="disk"></p></div></section>
+    <section class="card farm-panel"><header class="farm-card-head">{% include 'API/icon.html' with icon='net' %}<h2>Сеть</h2><div class="farm-legend"><span>Входящий</span><span>Исходящий</span></div></header><div class="farm-card-body"><canvas class="farm-chart" data-chart="network" role="img" aria-label="Входящий и исходящий трафик"></canvas><p class="muted chart-note" data-chart-note="network"></p></div></section>
+  </div>
+  <div class="farm-monitor-grid farm-monitor-bottom">
+    {% if perms.API.view_job %}<section class="card farm-panel"><header class="farm-card-head">{% include 'API/icon.html' with icon='tasks' %}<h2>Задачи агента</h2></header><div class="farm-card-body farm-feed" data-monitor-jobs></div></section>{% endif %}
+    {% if can_terminal %}<section class="card farm-panel" id="monitor-terminal"><header class="farm-card-head">{% include 'API/icon.html' with icon='term' %}<h2>SSH-терминал</h2></header>
+      <div class="farm-card-body">
+      {% if ssh_enabled %}
+        <div class="terminal-toolbar">
+          <label>Сервер <select data-terminal-worker><option value="">Выберите сервер</option>{% for worker in workers %}<option value="/ws/workers/{{ worker.pk }}/terminal/" data-worker="{{ worker.pk }}" data-shell="{% if worker.interactive_terminal %}1{% else %}0{% endif %}">{{ worker.name }}</option>{% endfor %}</select></label>
+          <button type="button" class="secondary" data-terminal-open>Открыть терминал</button>
+        </div>
+        <div data-terminal-host></div>
+        <template data-terminal-shell><div><p id="shell-status" role="status"></p><div id="shell-screen" class="shell-screen" aria-label="Интерактивная консоль Linux"></div></div></template>
+        <template data-terminal-diagnostics><div><p id="ssh-status" role="status"></p><pre id="ssh-output" class="terminal-output" aria-label="Вывод SSH"></pre><form id="ssh-form"><label>Команда <input id="ssh-command" maxlength="100" autocomplete="off" spellcheck="false" disabled></label><button id="ssh-send" disabled>Выполнить</button></form></div></template>
+      {% else %}<p class="muted">SSH-терминал выключен в настройках координатора.</p>{% endif %}
+      </div></section>{% endif %}
+  </div>
+  <p class="muted" data-farm-status role="status"></p>
+</div>
+{% endblock %}
+{% block scripts %}{% if can_terminal and ssh_enabled %}
+<script src="{% static 'API/vendor/xterm-6.0.0/xterm.js' %}" defer></script>
+<script src="{% static 'API/vendor/addon-fit-0.11.0/addon-fit.js' %}" defer></script>
+<script src="{% static 'API/ssh_shell.js' %}?v=20261204b" defer></script>
+<script src="{% static 'API/ssh_terminal.js' %}?v=20261204b" defer></script>
+{% endif %}<script src="{% static 'API/farm-monitor.js' %}?v=20261204c" defer></script>{% endblock %}

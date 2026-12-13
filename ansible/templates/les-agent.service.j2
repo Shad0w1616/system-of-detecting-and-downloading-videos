@@ -1,0 +1,40 @@
+[Unit]
+Description=LES Kinescope download agent (worker {{ agent_worker_id }})
+After=network-online.target
+Wants=network-online.target
+{% if agent_nfs_source | default('') | length > 0 %}
+RequiresMountsFor={{ agent_storage_path }}
+{% endif %}
+
+[Service]
+Type=simple
+User={{ agent_user }}
+Group={{ agent_group }}
+WorkingDirectory={{ agent_install_dir }}
+EnvironmentFile={{ agent_config_dir }}/agent.env
+Environment=LES_PLAYBACK_PORT={{ agent_playback_port | default(8098) }}
+Environment=LES_PLAYBACK_BIND={{ agent_playback_bind | default('0.0.0.0') }}
+{% if agent_shared_storage_id | default('') | length > 0 %}
+Environment=LES_SHARED_STORAGE_ID={{ agent_shared_storage_id }}
+Environment=LES_NFS_SOURCE={{ agent_nfs_source | default('') }}
+Environment=LES_AGENT_STATE_PATH={{ agent_state_path | default('/var/lib/les-agent') }}
+Environment=LES_STORAGE_ONLY={{ '1' if agent_storage_only | default(false) else '0' }}
+{% endif %}
+{% if agent_ca_file | default('') | length > 0 %}
+Environment=LES_AGENT_CA_FILE={{ agent_config_dir }}/coordinator-ca.crt
+{% endif %}
+ExecStart={{ agent_venv_dir }}/bin/python -m agent --coordinator {{ agent_coordinator_url }} --worker-id {{ agent_worker_id }} --storage {{ agent_storage_path }} --max-parallel {{ agent_parallelism }} --retries {{ agent_retries }}
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths={{ agent_storage_path }}
+{% if agent_shared_storage_id | default('') | length > 0 %}
+ReadWritePaths={{ agent_state_path | default('/var/lib/les-agent') }}
+{% endif %}
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

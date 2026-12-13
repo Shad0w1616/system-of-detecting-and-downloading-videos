@@ -1,0 +1,6 @@
+# Copy to vm3.yml, enter values from the third Worker, then encrypt the file.
+agent_worker_id: REPLACE_WITH_THIRD_WORKER_ID
+agent_token: REPLACE_WITH_TOKEN_FOR_THIRD_WORKER
+agent_storage_path: /srv/les/videos
+# Required only for non-interactive updates from the coordinator panel:
+ansible_become_password: REPLACE_WITH_VM3_SUDO_PASSWORD

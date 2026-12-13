@@ -1,0 +1,14 @@
+{% if page.has_other_pages %}
+<nav class="pagination" aria-label="Страницы результатов">
+  <span class="page-count">Страница <strong>{{ page.number }}</strong> из {{ page.paginator.num_pages }}</span>
+  <div class="actions">
+    {% if page.has_previous %}<a class="button secondary" rel="prev" href="{% querystring page=page.previous_page_number %}{{ anchor }}">← Назад</a>{% endif %}
+    {% if page.has_next %}<a class="button secondary" rel="next" href="{% querystring page=page.next_page_number %}{{ anchor }}">Далее →</a>{% endif %}
+  </div>
+  <form method="get" action="{{ request.path }}{{ anchor }}">
+    {% for key, values in request.GET.lists %}{% if key != 'page' %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}{% endfor %}
+    <label>Номер страницы <input name="page" type="number" inputmode="numeric" min="1" max="{{ page.paginator.num_pages }}" value="{{ page.number }}" required></label>
+    <button class="secondary">Перейти</button>
+  </form>
+</nav>
+{% endif %}

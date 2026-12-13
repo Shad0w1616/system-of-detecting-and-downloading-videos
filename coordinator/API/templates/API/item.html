@@ -1,0 +1,47 @@
+{% extends 'API/base.html' %}
+{% load les static %}
+{% block title %}{{ item.title|default:"Видео" }} · {{ item.external_id }} · ЛЕС{% endblock %}
+{% block content %}
+<a href="{% url 'job-page' job.pk %}">← {{ job.name }}</a>
+{% if item.retry %}<p>Для этого результата уже создан <a href="{% url 'job-page' item.retry.job_id %}">повтор #{{ item.retry.job_id }}</a>. Новая ошибка повторяется из его карточки.</p>
+{% elif item.status == 'failed' and perms.API.change_job and perms.API.add_job %}
+<form method="post" action="{% url 'retry-items' job.pk %}">{% csrf_token %}<input type="hidden" name="mode" value="selected"><input type="hidden" name="ids" value="{{ item.external_id }}"><button>Повторить этот ID</button></form>
+{% endif %}
+<div class="heading"><div><p class="eyebrow">Результат обработки</p><h1>Видео {{ item.external_id }}</h1><p>{{ item.title|default:'Название не получено' }}</p></div><span class="badge" data-status="{{ item.status }}">{{ item.status|state_label }}</span></div>
+<div class="detail-grid">
+{% if item.file_info.size and item.status == 'completed' or item.file_info.size and item.status == 'skipped' %}
+  <section class="card video-card" id="player"><h2>Просмотр видео</h2>
+    <p><a href="{% url 'video-library' %}">← Все скачанные видео</a></p>
+    <div data-video-check="{% url 'video-availability' job.pk item.external_id %}">
+<p data-video-message role="status">Проверяем наличие файла…</p>
+<noscript>Для проверки наличия файла включите JavaScript.</noscript>
+    <video hidden id="downloaded-video" controls playsinline preload="none" src="{% url 'video-stream' job.pk item.external_id %}" data-preview-source="{% url 'video-stream' job.pk item.external_id %}" aria-label="Превью и просмотр скачанного видео">Ваш браузер не поддерживает воспроизведение видео.</video>
+    <p hidden data-player-control id="player-message" class="muted" role="status">Нажмите ▶ для просмотра. Доступны перемотка, громкость и полный экран.</p>
+    <p hidden data-player-control><a href="{% url 'video-stream' job.pk item.external_id %}" download="{{ item.external_id }}.mp4">Скачать файл для внешнего плеера</a></p>
+    </div>
+  </section>
+{% endif %}
+  <section class="card"><h2>Файл и источник</h2>
+    <p><a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">Открыть страницу источника ↗</a></p>
+    <dl><dt>Сервер</dt><dd>{{ item.worker.name|default:'Не указан' }}</dd>
+    <dt>Путь на сервере</dt><dd><code>{{ item.file_info.local_path|default:'—' }}</code></dd>
+    <dt>Размер</dt><dd>{{ item.file_info.size|filesizeformat }}</dd>
+    <dt>MIME-тип</dt><dd>{{ item.file_info.mime_type|default:'—' }}</dd>
+    <dt>SHA-256</dt><dd><code>{{ item.file_info.sha256|default:'—' }}</code></dd></dl>
+  </section>
+  <section class="card"><h2>Время и диагностика</h2><dl>
+    <dt>Обнаружено</dt><dd>{{ item.discovered_at|date:'d.m.Y H:i:s'|default:'Нет данных' }}</dd>
+    <dt>Загружено</dt><dd>{{ item.downloaded_at|date:'d.m.Y H:i:s'|default:'Нет данных' }}</dd>
+    <dt>Подтверждено координатором</dt><dd>{{ item.created_at|date:'d.m.Y H:i:s' }}</dd>
+    <dt>Диагностика</dt><dd>{{ item.error_code|error_label|default:'Нет' }}</dd></dl>
+    <p class="muted">Файлы хранятся на агенте. Путь показан для поиска на соответствующем сервере.</p>
+  </section>
+</div>
+<h2>История попыток</h2>
+<p><a href="{% url 'job-history' job.pk %}?id={{ item.external_id }}">Все этапы обработки этого ID</a></p>
+<div class="table-wrap"><table><thead><tr><th>Попытка</th><th>Начало</th><th>Завершение</th><th>Результат</th><th>Ошибка</th></tr></thead><tbody>
+{% for attempt in item.attempts.all %}<tr><td>{{ attempt.number }}</td><td>{{ attempt.started_at|date:'H:i:s' }}</td><td>{{ attempt.finished_at|date:'H:i:s' }}</td><td>{{ attempt.status|state_label }}</td><td>{{ attempt.error_code|error_label|default:'—' }}</td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Агент не передал историю. Старые результаты сохраняются без изменений.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'API/playback.js' %}?v=20261204h" defer></script>{% endblock %}

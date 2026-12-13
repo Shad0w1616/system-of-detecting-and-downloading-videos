@@ -1,0 +1,2 @@
+{% extends 'API/base.html' %}{% block title %}{{ title }} · ЛЕС{% endblock %}
+{% block content %}<h1>{{ title }}</h1><form class="card form-card" method="post">{% csrf_token %}{{ form.as_p }}<div class="actions"><button>Сохранить</button><a class="button secondary" href="{{ cancel_url|default:'/' }}">Отмена</a></div></form>{% endblock %}

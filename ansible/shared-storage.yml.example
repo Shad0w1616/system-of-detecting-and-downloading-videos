@@ -1,0 +1,8 @@
+# Copy to shared-storage.yml. Passed explicitly with -e @shared-storage.yml.
+# Example IP only: assign a free host-only address to the storage VM first.
+agent_shared_storage_id: les-lab-storage-01
+agent_nfs_source: 192.0.2.110:/srv/les/shared
+agent_storage_path: /srv/les/shared
+agent_state_path: /var/lib/les-agent
+
+# Do NOT pass this file to storage1: it must use its local disk, not mount itself.

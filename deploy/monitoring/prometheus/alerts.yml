@@ -1,0 +1,77 @@
+groups:
+- name: les
+  rules:
+  - alert: LESExporterDown
+    expr: up{job="les-coordinator"} == 0 or absent(up{job="les-coordinator"})
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: LES metrics exporter is unavailable
+  - alert: LESDatabaseCollectionFailed
+    expr: les_exporter_collection_success == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: LES exporter cannot read coordinator state
+  - alert: LESWorkerOffline
+    expr: (les_worker_online == 0) and on(worker, job, instance) (les_worker_enabled
+      == 1)
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} has no recent heartbeat
+  - alert: LESWorkerTelemetryStale
+    expr: (les_worker_telemetry_fresh == 0) and on(worker, job, instance) (les_worker_online
+      == 1)
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} telemetry is stale
+  - alert: LESWorkerStorageLow
+    expr: les_worker_storage_free_bytes < on(worker, job, instance) les_worker_storage_min_free_bytes
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} storage is below its configured minimum
+  - alert: LESWorkerCPUHigh
+    expr: les_worker_cpu_usage_ratio > 0.9
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} CPU exceeds 90 percent
+  - alert: LESWorkerMemoryHigh
+    expr: les_worker_memory_used_bytes / les_worker_memory_total_bytes > 0.9
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} memory exceeds 90 percent
+  - alert: LESProcessingErrorsHigh
+    expr: (rate(les_worker_processing_errors_total[5m]) / clamp_min(rate(les_worker_processed_total[5m]),
+      0.001) > 0.1) and on(worker, job, instance) (increase(les_worker_processed_total[5m])
+      > 20)
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} final failures exceed 10 percent
+  - alert: LESExpiredLeases
+    expr: les_expired_leases > 0
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES coordinator has expired leases awaiting recovery
+  - alert: LESDownloadQueueStalled
+    expr: les_worker_oldest_download_wait_seconds > 120
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: LES worker {{ $labels.worker }} download queue wait exceeds two minutes

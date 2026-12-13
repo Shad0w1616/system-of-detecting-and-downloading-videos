@@ -1,0 +1,12 @@
+{% extends 'API/base.html' %}
+{% block title %}Журнал серверов · ЛЕС{% endblock %}
+{% block content %}
+<h1>Журнал изменений серверов</h1>
+<p>В журнале есть настройки, выдача токенов и SSH-сессии. Для диагностики записываются разрешённая команда и её результат. Для Linux-консоли — подключение и закрытие, без текста команд и вывода.</p>
+<form method="get" class="filters"><label>Сервер или пользователь <input name="q" value="{{ query }}"></label>
+<label>Действие <select name="action"><option value="">Все</option><option value="created" {% if action_filter == 'created' %}selected{% endif %}>Создание</option><option value="updated" {% if action_filter == 'updated' %}selected{% endif %}>Настройки</option><option value="token_rotated" {% if action_filter == 'token_rotated' %}selected{% endif %}>Выдача токена</option><option value="ssh" {% if action_filter == 'ssh' %}selected{% endif %}>SSH-терминал</option></select></label><button>Найти</button>{% if query or action_filter %}<a href="{{ request.path }}">Сбросить фильтры</a>{% endif %}</form>
+<div class="table-wrap"><table><thead><tr><th>Время</th><th>Сервер</th><th>Кто / откуда</th><th>Действие</th><th>Изменения</th></tr></thead><tbody>
+{% for event in page %}<tr><td>{{ event.created_at }}</td><td>{{ event.worker.name }} · #{{ event.worker_id }}</td><td>{{ event.actor|default:'—' }} / {{ event.source }}</td><td>{% if event.action == 'created' %}Создан{% elif event.action == 'updated' %}Настройки{% elif event.action == 'token_rotated' %}Выдан токен{% elif event.action == 'ssh_connect' %}Подключение SSH{% elif event.action == 'ssh_closed' %}SSH закрыт{% elif event.action == 'ssh_command' %}Команда SSH{% elif event.action == 'ssh_result' %}Результат SSH{% elif event.action == 'ssh_denied' %}Команда запрещена{% elif event.action == 'ssh_failed' %}Ошибка SSH{% else %}{{ event.action }}{% endif %}</td><td>{% for field, change in event.details.items %}<div>{{ field }}: {% if event.source == 'ssh' %}{{ change }}{% else %}{{ change.before }} → {{ change.after }}{% endif %}</div>{% empty %}Без секретных данных{% endfor %}</td></tr>{% empty %}<tr><td colspan="5">Событий нет.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include 'API/pagination.html' %}
+{% endblock %}

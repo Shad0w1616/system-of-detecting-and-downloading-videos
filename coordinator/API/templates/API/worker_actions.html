@@ -1,0 +1,19 @@
+<div class="worker-quick-actions" role="group" aria-label="Действия сервера">
+  {% if perms.API.change_worker %}
+  <a class="button secondary worker-icon" data-form-modal href="{% url 'edit-worker' worker.pk %}" title="Настроить сервер" aria-label="Настроить сервер">{% include 'API/icon.html' with icon='settings' %}</a>
+  {% endif %}
+  {% if can_terminal and worker.enabled and not compact %}
+  <a class="button secondary worker-icon" href="{% url 'monitoring' %}?worker={{ worker.pk }}&amp;terminal=1#monitor-terminal" title="Открыть терминал" aria-label="Открыть терминал">{% include 'API/icon.html' with icon='term' %}</a>
+  {% endif %}
+  {% if perms.API.change_worker %}
+  <form method="post" action="{% url 'worker-token' worker.pk %}">{% csrf_token %}
+    <button class="secondary worker-icon" title="Выдать новый токен" aria-label="Выдать новый токен">{% include 'API/icon.html' with icon='key' %}</button>
+  </form>
+  {% if worker.enabled %}
+    {% if not panel_ansible or user.is_superuser %}
+      {% include 'API/worker_deploy_action.html' with operation='install_update' label='Установить / обновить агент' glyph='install' %}
+      {% include 'API/worker_deploy_action.html' with operation='restart' label='Перезапустить агент' glyph='refresh' %}
+    {% endif %}
+  {% endif %}
+  {% endif %}
+</div>

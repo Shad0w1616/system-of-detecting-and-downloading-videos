@@ -1,0 +1,38 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}Обзор · ЛЕС{% endblock %}
+{% block content %}
+<div id="farm-overview" data-url="{% url 'overview-api' %}" {% if perms.API.view_worker %}data-workers-url="/api/workers?panel=1"{% endif %}>
+  <div class="farm-stats">
+    <article class="card farm-stat">{% include 'API/icon.html' with icon='server' %}<strong data-stat="agents">—</strong><span>Агенты онлайн</span><canvas aria-hidden="true" data-spark="cpu"></canvas></article>
+    <article class="card farm-stat">{% include 'API/icon.html' with icon='film' %}<strong data-stat="files">—</strong><span>Скачанные видео</span><canvas aria-hidden="true" data-spark="memory"></canvas></article>
+    <article class="card farm-stat">{% include 'API/icon.html' with icon='hdd' %}<strong data-stat="bytes">—</strong><span>Скачано данных</span><canvas aria-hidden="true" data-spark="disk"></canvas></article>
+    <article class="card farm-stat">{% include 'API/icon.html' with icon='zap' %}<strong data-stat="running">—</strong><span>Активные задачи</span><canvas aria-hidden="true" data-spark="network"></canvas></article>
+  </div>
+  <div class="farm-dashboard-grid">
+    <section class="card farm-panel">
+      <header class="farm-card-head">{% include 'API/icon.html' with icon='activity' %}<h2>Совокупный трафик фермы</h2><div class="farm-legend"><span>Входящий</span><span>Исходящий</span></div></header>
+      <div class="farm-card-body"><canvas class="farm-chart" data-chart="network" role="img" aria-label="Входящий и исходящий трафик за пять минут"></canvas><p class="muted chart-note" data-chart-note="network"></p></div>
+    </section>
+    <section class="card farm-panel">
+      <header class="farm-card-head">{% include 'API/icon.html' with icon='zap' %}<h2>Живые события</h2><i class="live-dot" aria-hidden="true"></i></header>
+      <div class="farm-card-body"><div class="farm-feed" data-event-feed><p class="muted">Загрузка событий…</p></div></div>
+    </section>
+  </div>
+  {% if perms.API.view_worker %}
+  <section class="card farm-panel farm-agents">
+    <header class="farm-card-head">{% include 'API/icon.html' with icon='server' %}<h2>Пул агентов</h2>
+      <div class="actions">
+        {% if perms.API.add_worker %}<button type="button" class="secondary" data-modal-open="new-worker-modal">+ Сервер</button>{% endif %}
+        {% if perms.API.add_job %}<button type="button" class="secondary" data-modal-open="new-job-modal">+ Задача</button>{% endif %}
+      </div>
+    </header>
+    <div class="farm-card-body"><div class="farm-agent-grid" data-agent-pool>{% for worker in workers %}{% include 'API/worker_card.html' %}{% empty %}<p class="muted">Нет рабочих серверов.</p>{% endfor %}</div></div>
+  </section>
+  {% if perms.API.add_worker %}<dialog class="form-modal" id="new-worker-modal" aria-label="Добавить сервер"><button type="button" class="secondary modal-close" aria-label="Закрыть">×</button><iframe title="Добавить сервер" src="{% url 'new-worker' %}?modal=1"></iframe></dialog>{% endif %}
+  {% if perms.API.add_job %}<dialog class="form-modal" id="new-job-modal" aria-label="Новая задача"><button type="button" class="secondary modal-close" aria-label="Закрыть">×</button><iframe title="Новая задача" src="{% url 'new-job' %}?modal=1"></iframe></dialog>{% endif %}
+  {% endif %}
+  <p class="muted" data-farm-status role="status"></p>
+</div>
+{% endblock %}
+{% block scripts %}{% if perms.API.view_worker %}<script src="{% static 'API/workers.js' %}?v=20261204c" defer></script>{% endif %}<script src="{% static 'API/farm-monitor.js' %}?v=20261204c" defer></script>{% endblock %}

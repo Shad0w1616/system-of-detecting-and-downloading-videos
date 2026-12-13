@@ -1,0 +1,10 @@
+FROM python:3.12-slim-bookworm
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client sshpass iproute2 ffmpeg && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt 'ansible-core>=2.20,<2.21'
+COPY coordinator coordinator
+COPY agent agent
+COPY ansible ansible
+COPY deploy/compose deploy/compose
+ENTRYPOINT ["python", "/app/deploy/compose/entry.py"]

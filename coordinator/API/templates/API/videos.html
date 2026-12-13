@@ -1,0 +1,48 @@
+{% extends 'API/base.html' %}
+{% load static %}
+{% block title %}Скачанные видео · ЛЕС{% endblock %}
+{% block content %}
+<div class="gallery-toolbar"><div class="gallery-count">{% include 'API/icon.html' with icon='film' %} <strong>{{ page.paginator.count }}</strong> доступных видео</div>
+<form method="get" role="search" class="library-search">
+<label for="video-query">Название или точный числовой ID</label>
+<div class="search-line">
+<input id="video-query" type="search" name="q" value="{{ query }}" maxlength="200" placeholder="Например: лекция или 123456789" autocomplete="off" data-suggestions-url="{% url 'video-suggestions' %}" aria-controls="video-suggestions" aria-expanded="false" aria-describedby="video-search-hint">
+<button>Найти</button></div>
+<label class="sr-only" for="gallery-sort">Сортировка</label>
+<select name="sort" id="gallery-sort"><option value="new">Сначала новые</option><option value="old" {% if sort == 'old' %}selected{% endif %}>Сначала старые</option><option value="size" {% if sort == 'size' %}selected{% endif %}>По размеру ↓</option></select>
+<ul id="video-suggestions" aria-label="Подсказки по скачанным видео" hidden></ul>
+<div class="search-notes"><span id="video-search-hint" class="helptext">Можно выбрать видео из подсказок.</span>
+{% if query %}<a href="{% url 'video-library' %}">Сбросить поиск</a>{% endif %}</div>
+</form></div>
+{% if unavailable_count %}<p class="muted">Недоступные записи не включены: {{ unavailable_count }}. Если хранилище выключено, запустите его и обновите страницу.</p>{% endif %}
+<p data-gallery-loading role="status">Подготавливаем превью…</p>
+<noscript><style>.video-grid[data-gallery-grid] { visibility: visible !important; }</style>Файлы проверены на сервере. Для просмотра в модальном окне включите JavaScript.</noscript>
+<div class="video-grid" data-gallery-grid style="visibility:hidden" aria-busy="true">
+  {% for item in page %}
+  <article class="card video-tile" data-state="available">
+    <a class="video-cover" data-library-preview href="{% url 'item-page' item.job_id item.external_id %}#player" aria-label="Открыть видео {{ item.external_id }}">
+      <img src="{% url 'video-thumbnail' item.job_id item.external_id %}" data-preview-source="{% url 'video-stream' item.job_id item.external_id %}" alt="Превью видео {{ item.external_id }}" width="320" height="180" loading="eager" decoding="async">
+      <span hidden data-preview-placeholder class="muted">Превью недоступно</span>
+      <span class="play-overlay">{% include 'API/icon.html' with icon='play' %}</span><span class="video-duration" data-duration hidden></span>
+    </a>
+    <div class="video-info">
+      <h2><a href="{% url 'item-page' item.job_id item.external_id %}">{{ item.title|default:'Без названия' }}</a></h2>
+      <div class="video-meta"><span>ID {{ item.external_id }}</span><span>{{ item.file_info.size|filesizeformat }}</span></div>
+      <div class="video-meta"><span>{{ item.worker.name|default:'Сервер не указан' }}</span><time>{{ item.downloaded_at|date:'d.m.Y H:i'|default:'—' }}</time></div>
+      <p><a href="{% url 'job-page' item.job_id %}">#{{ item.job_id }} · {{ item.job.name }}</a>{% if item.status == 'skipped' %}<br><small>Файл использован повторно, исходное задание не найдено.</small>{% endif %}</p>
+      <div class="actions"><a class="button secondary" data-watch-link href="{% url 'item-page' item.job_id item.external_id %}#player">Смотреть видео</a></div>
+    </div>
+  </article>
+  {% empty %}
+  <p class="card empty">{% if query %}По вашему запросу ничего не найдено.{% else %}Пока нет скачанных видео.{% endif %}</p>
+  {% endfor %}
+</div>
+{% include 'API/pagination.html' %}
+<dialog class="gallery-dialog" id="gallery-player" aria-labelledby="gallery-title">
+  <div class="farm-toolbar"><h2 id="gallery-title"></h2><form method="dialog"><button class="secondary" aria-label="Закрыть">×</button></form></div>
+  <video controls playsinline preload="metadata"></video>
+  <div class="actions"><button type="button" class="secondary" data-gallery-prev>← Предыдущее</button><button type="button" class="secondary" data-gallery-next>Следующее →</button><a class="button secondary" data-gallery-details>Карточка видео</a></div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'API/video_search.js' %}" defer></script><script src="{% static 'API/gallery.js' %}?v=20261208" defer></script>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'API/base.html' %}{% load les %}{% block title %}{% if job %}История · {{ job.name }}{% else %}Журнал заданий{% endif %} · ЛЕС{% endblock %}
+{% block content %}
+<h1>{% if job %}История задания {{ job.name }}{% else %}Журнал заданий и агентов{% endif %}</h1>
+<p>{% if job %}<a href="{% url 'job-page' job.pk %}">Вернуться к заданию</a> · {% endif %}<a href="{% url 'logs' %}">Все задания</a>{% if perms.API.view_workeraudit %} · <a href="{% url 'worker-audit' %}">Аудит настроек серверов и токенов</a>{% endif %}</p>
+<p>Интервал задаётся в UTC по времени получения события координатором. Фильтры действуют одновременно. Пустое поле не ограничивает поиск.</p>
+<form method="get" class="filters journal-filters">
+{{ form.non_field_errors }}
+{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+<div class="actions"><button>Найти</button><a class="button secondary" href="{{ request.path }}">Сбросить фильтры</a></div></form>
+{% include 'API/pagination.html' %}
+<p>Найдено: {{ page.paginator.count }}. Ошибки прошлых попыток сохраняются даже после успешного скачивания.</p>
+<div class="table-wrap"><table><thead><tr><th>Время / уровень</th><th>Компонент / автор</th><th>Задание / сервер / ID</th><th>Событие / результат</th><th>Диагностика</th></tr></thead><tbody>
+{% for row in rows %}<tr>
+<td><time>{{ row.event.created_at|date:'Y-m-d H:i:s' }} UTC</time><br><span class="badge" data-level="{{ row.level }}">{{ row.level }}</span>{% if row.agent_at %}<details><summary>Время агента</summary>{{ row.agent_at }}</details>{% endif %}</td>
+<td>{{ row.component }}<br>{{ row.event.actor|default:'система' }}</td>
+<td><a href="{% url 'job-page' row.event.job_id %}">#{{ row.event.job_id }} · {{ row.event.job.name }}</a><br>Сервер: {{ row.worker_id|default_if_none:'—' }}<br>ID: {{ row.external_id|default_if_none:'—' }}{% if row.attempt %}<br>Попытка: {{ row.attempt }}{% endif %}</td>
+<td>{{ row.event.action }}<br>{{ row.state|state_label|default:'—' }}{% if row.chunk_id %}<br>Блок #{{ row.chunk_id }}{% endif %}</td>
+<td>{{ row.message }}{% if row.error %}<br><code>{{ row.error }}</code>{% endif %}{% if row.advice %}<p>{{ row.advice }}</p>{% endif %}</td>
+</tr>{% empty %}<tr><td colspan="5">Нет событий по выбранным условиям.</td></tr>{% endfor %}
+</tbody></table></div>
+{% include 'API/pagination.html' %}
+{% endblock %}

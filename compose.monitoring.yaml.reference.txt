@@ -1,0 +1,62 @@
+# Use together with compose.yaml. Existing services keep their configuration.
+services:
+  metrics-exporter:
+    image: ${COMPOSE_PROJECT_NAME:-les}-coordinator:local
+    pull_policy: never
+    restart: unless-stopped
+    volumes:
+      - settings:/run/les:ro
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${LES_COMPOSE_DATABASE:-les}
+      POSTGRES_USER: les
+      DJANGO_DEBUG: "0"
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    command: [manage, run_metrics_exporter, --host, 0.0.0.0, --port, "9108"]
+    networks: [default, monitoring]
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    ports: ["127.0.0.1:${LES_PROMETHEUS_PORT:-9090}:9090"]
+    volumes:
+      - ./deploy/monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    depends_on: [metrics-exporter]
+    networks: [monitoring, monitoring-ui]
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ADMIN_USER: ${LES_GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${LES_GRAFANA_PASSWORD:?Set LES_GRAFANA_PASSWORD before starting monitoring}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports: ["127.0.0.1:${LES_GRAFANA_PORT:-3000}:3000"]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+    networks: [monitoring, monitoring-ui]
+networks:
+  monitoring-ui:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${LES_MONITORING_UI_SUBNET:-10.254.233.0/24}
+  monitoring:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${LES_MONITORING_SUBNET:-10.254.232.0/24}
+volumes:
+  prometheus-data:
+  grafana-data:

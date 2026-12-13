@@ -1,0 +1,15 @@
+{
+	auto_https disable_redirects
+	default_sni {$LES_HOST}
+}
+
+https://{$LES_HOST}:8443 {
+	tls internal
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+	handle {
+		reverse_proxy web:8001
+	}
+}

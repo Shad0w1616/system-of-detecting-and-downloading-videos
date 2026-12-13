@@ -1,0 +1,4 @@
+<form method="post" action="{% url 'job-action' job_id operation %}">
+  {% csrf_token %}
+  <button class="secondary icon-button{% if operation == 'stop' %} task-stop{% endif %}" title="{{ label }}" aria-label="{{ label }}">{% include 'API/icon.html' %}</button>
+</form>

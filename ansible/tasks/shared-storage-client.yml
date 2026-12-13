@@ -1,0 +1,77 @@
+---
+- name: Validate shared storage settings
+  ansible.builtin.assert:
+    that:
+      - agent_shared_storage_id is regex('^[A-Za-z0-9_-]{8,80}$')
+      - agent_nfs_source is regex('^[0-9.]+:/[A-Za-z0-9/_-]+$')
+      - agent_storage_path is regex('^/[A-Za-z0-9/_-]+$')
+      - agent_state_path | default('/var/lib/les-agent') != agent_storage_path
+    fail_msg: Configure a new mount directory, NFS source and shared storage ID.
+
+- name: Install NFS client
+  ansible.builtin.apt:
+    name: nfs-common
+    state: present
+
+- name: Inspect current mounts
+  ansible.builtin.command: findmnt --mountpoint {{ agent_storage_path }} --noheadings --output SOURCE
+  register: les_existing_mount
+  failed_when: les_existing_mount.rc not in [0, 1]
+  changed_when: false
+
+- name: Refuse replacing an unrelated mount
+  ansible.builtin.assert:
+    that:
+      - les_existing_mount.rc != 0 or les_existing_mount.stdout | trim == agent_nfs_source
+
+- name: Inspect unmounted target contents
+  ansible.builtin.find:
+    paths: '{{ agent_storage_path }}'
+    hidden: true
+    file_type: any
+    recurse: false
+  register: les_mount_contents
+  when: les_existing_mount.rc != 0
+
+- name: Never hide existing local videos behind a mount
+  ansible.builtin.assert:
+    that: les_mount_contents.matched | default(0) == 0
+    fail_msg: Mount directory is not empty. Choose a new empty directory; migrate videos separately.
+  when: les_existing_mount.rc != 0
+
+- name: Create inaccessible local mountpoint (no local fallback)
+  ansible.builtin.file:
+    path: '{{ agent_storage_path }}'
+    state: directory
+    owner: root
+    group: root
+    mode: '0000'
+  when: les_existing_mount.rc != 0
+
+- name: Persist NFSv4 hard mount
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^\S+\s+{{ agent_storage_path | regex_escape }}\s+'
+    line: '{{ agent_nfs_source }} {{ agent_storage_path }} nfs4 rw,hard,vers=4.2,proto=tcp,local_lock=none,_netdev 0 0'
+    backup: true
+  notify: Reload systemd
+
+- name: Mount shared storage
+  ansible.builtin.command:
+    argv: [timeout, --kill-after=5s, 45s, mount, '{{ agent_storage_path }}']
+  register: les_mount_result
+  retries: 2
+  delay: 5
+  until: les_mount_result.rc == 0
+  when: les_existing_mount.rc != 0
+
+- name: Read storage identity
+  become_user: '{{ agent_user }}'
+  ansible.builtin.slurp:
+    src: '{{ agent_storage_path }}/.les-storage-id'
+  register: les_storage_identity
+
+- name: Check storage identity
+  ansible.builtin.assert:
+    that: les_storage_identity.content | b64decode | trim == agent_shared_storage_id
+    fail_msg: Mounted the wrong storage. Agent will not be started.

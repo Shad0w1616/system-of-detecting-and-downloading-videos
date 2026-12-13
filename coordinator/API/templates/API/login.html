@@ -1,0 +1,2 @@
+{% extends 'API/base.html' %}{% block title %}Вход · ЛЕС{% endblock %}
+{% block content %}<h1>Вход в координатор</h1><p class="muted">Управление заданиями и рабочими серверами.</p><form class="card form-card" method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button>Войти</button></form>{% endblock %}

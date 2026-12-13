@@ -1,0 +1,2 @@
+{% extends 'API/base.html' %}{% block title %}Токен · {{ worker.name }} · ЛЕС{% endblock %}
+{% block content %}<h1>Токен · {{ worker.name }}</h1><div class="card"><p>Сохраните токен в конфигурации агента. Он показывается один раз; предыдущий токен заменён.</p><code>{{ token }}</code></div><a href="{% url 'workers-page' %}">К серверам</a>{% endblock %}

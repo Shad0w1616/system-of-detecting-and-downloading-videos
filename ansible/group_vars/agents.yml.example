@@ -1,0 +1,10 @@
+# Copy this file to group_vars/agents.yml and set values for your environment.
+agent_coordinator_url: https://coordinator.example.org
+# For private HTTPS, use the public CA certificate on the Ansible control node:
+# agent_ca_file: /path/to/les-coordinator.crt
+agent_repo: https://example.org/owner/les-video-coordinator.git
+agent_version: main
+# Worker ID, token and storage belong in host_vars/<inventory-name>.yml because
+# every VM represents a different Worker.
+agent_parallelism: 2
+agent_retries: 3

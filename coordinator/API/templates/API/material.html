@@ -1,0 +1,11 @@
+{% extends 'API/base.html' %}
+{% block title %}Материал {{ material.external_id }} · ЛЕС{% endblock %}
+{% block content %}
+<p><a href="{% url 'job-page' job.pk %}">← {{ job.name }}</a></p>
+<h1>Материал {{ material.external_id }}</h1>
+<p>{{ material.title|default:'Название не получено' }}</p>
+<p>Материал обнаружен {{ material.discovered_at|date:'d.m.Y H:i:s' }} сервером {{ material.worker.name }}.</p>
+<p><a href="{{ material.source_url }}" rel="noopener noreferrer" target="_blank">Страница источника</a></p>
+<p>Итоговый результат ещё не получен. Метаданные сохранены; наличие этой записи не означает, что файл скачан.</p>
+<p><a href="{% url 'job-history' job.pk %}?id={{ material.external_id }}">История обработки</a></p>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'API/base.html' %}{% load les %}{% block content %}
+<h1>История задания {{ job.name }}</h1>
+<p><a href="{% url 'job-page' job.pk %}">Вернуться к заданию</a></p>
+<form method="get" class="filters"><label>ID видео<input name="id" value="{{ identifier }}"></label><label>Код события<input name="action" value="{{ action_filter }}" placeholder="agent_attempt"></label><label>Состояние<select name="state"><option value="">Все</option>{% for state in states %}<option value="{{ state }}" {% if state == state_filter %}selected{% endif %}>{{ state|state_label }}</option>{% endfor %}</select></label><button>Найти</button></form>
+<p>История содержит этапы и исходы попыток. Прерывание из-за потери связи допускает повтор; отмена означает остановку задания. Время агента указано в at, время получения — в первом столбце.</p>
+<div class="table-wrap"><table><thead><tr><th>Получено / уровень</th><th>Компонент / событие</th><th>Результат</th><th>Автор</th><th>Подробности</th></tr></thead><tbody>{% for event in page %}<tr><td>{{ event.created_at }}<br>{{ event.level }}</td><td>{{ event.get_component_display }}<br>{{ event.action }}</td><td>{{ event.result|state_label }}{% if event.details.error_code %}<br>{{ event.details.error_code|error_label }}{% endif %}</td><td>{{ event.actor|default:'система / агент' }}</td><td>{{ event.details }}</td></tr>{% empty %}<tr><td colspan="5">Нет событий.</td></tr>{% endfor %}</tbody></table></div>
+{% include 'API/pagination.html' %}
+{% endblock %}

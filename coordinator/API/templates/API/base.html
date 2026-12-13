@@ -1,0 +1,54 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}ЛЕС · Координатор{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'API/panel.css' %}?v=20261125">
+  <link rel="stylesheet" href="{% static 'API/controls.css' %}?v=20261125">
+  <link rel="stylesheet" href="{% static 'API/workspace.css' %}?v=20261128c">
+  <link rel="stylesheet" href="{% static 'API/kfarm.css' %}?v=20261208">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if user.is_authenticated %}workspace{% else %}guest{% endif %}{% if request.GET.modal == '1' %} modal-page{% endif %}">
+{% with route=request.resolver_match.url_name %}
+{% if user.is_authenticated and request.GET.modal != '1' %}
+<a class="skip-link" href="#main-content">К содержимому</a>
+<div class="bg-grid" aria-hidden="true"></div>
+<aside class="sidebar" id="panel-nav">
+  <a class="brand" href="{% if perms.API.view_job %}{% url 'overview' %}{% else %}{% url 'workers-page' %}{% endif %}"><span class="brand-mark" aria-hidden="true">▶</span><span><strong>Координатор ЛЕС</strong></span></a>
+  <nav aria-label="Разделы">
+    {% if perms.API.view_job %}<a href="{% url 'overview' %}" {% if route == 'overview' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='grid' %}<span>Обзор</span></a>{% endif %}
+    {% if perms.API.view_worker %}<a href="{% url 'workers-page' %}" {% if '/workers/' in request.path and route != 'worker-audit' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='server' %}<span>Серверы</span><small data-nav-workers hidden></small></a>
+    <a href="{% url 'monitoring' %}" {% if route == 'monitoring' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='activity' %}<span>Мониторинг</span></a>{% endif %}
+    {% if perms.API.view_job %}
+    <a href="{% url 'home' %}" {% if route == 'home' or '/jobs/' in request.path and route != 'job-history' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='tasks' %}<span>Задачи</span></a>
+    <a href="{% url 'video-library' %}" {% if route == 'video-library' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='film' %}<span>Галерея</span></a>
+    {% endif %}
+    {% if perms.API.view_job or perms.API.view_workeraudit %}<a href="{% if perms.API.view_job %}{% url 'logs' %}{% else %}{% url 'worker-audit' %}{% endif %}" {% if route == 'logs' or route == 'worker-audit' or route == 'job-history' %}aria-current="page"{% endif %}>{% include 'API/icon.html' with icon='clock' %}<span>Журнал</span></a>{% endif %}
+  </nav>
+  <div class="sb-foot"><span>{{ user.username }}</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="secondary">Выйти</button></form>
+  </div>
+</aside>
+<header class="topbar">
+  <button type="button" class="secondary panel-menu" aria-label="Меню" aria-expanded="false" aria-controls="panel-nav">☰</button>
+  <div><div class="topbar-title">{% block section_name %}{% if route == 'overview' %}Обзор{% elif route == 'monitoring' %}Мониторинг{% elif route == 'worker-audit' or route == 'job-history' or '/logs/' in request.path %}Журнал{% elif '/workers/' in request.path %}Серверы{% elif '/videos/' in request.path %}Галерея{% else %}Задачи{% endif %}{% endblock %}</div>
+  <div class="topbar-sub">LES · управление агентами</div></div>
+  <div class="actions topbar-actions">
+    <span class="chip-stat" title="Текущее время"><i class="live-dot" aria-hidden="true"></i> LIVE · <time data-clock></time></span>
+    {% if perms.API.view_worker %}<span class="chip-stat" data-top-agents>Агенты —</span><span class="chip-stat" data-top-network>↓ —</span>{% endif %}
+    {% if route == 'overview' %}<button type="button" class="secondary icon-button" data-overview-sound aria-label="Звук предупреждений" aria-pressed="false">{% include 'API/icon.html' with icon='sound' %}</button>{% endif %}
+  </div>
+</header>
+{% endif %}
+{% endwith %}
+<main id="main-content" tabindex="-1">
+  {% for message in messages %}<div class="notice{% if message.level_tag == 'error' %} warning{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% if request.GET.modal != '1' %}<footer>ЛЕС · Время в UTC, если не указано другое</footer>{% endif %}
+{% if user.is_authenticated and request.GET.modal != '1' %}<script src="{% static 'API/kfarm-shell.js' %}?v=20261208" defer></script>{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

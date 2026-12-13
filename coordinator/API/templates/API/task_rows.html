@@ -1,0 +1,22 @@
+{% load les l10n %}
+{% for row in jobs %}
+<article class="card farm-task" data-job="{{ row.id }}">
+  <span class="task-mark">{% include 'API/icon.html' with icon='download' %}</span>
+  <div class="task-name"><a href="{% url 'job-page' row.id %}">{{ row.name }}</a><small>#{{ row.id }} · {{ row.range_start }} — {{ row.range_end|default_if_none:'∞' }}</small></div>
+  <div class="task-progress">
+    {% if row.progress_percent != None %}<progress aria-label="Обработано" max="100" value="{{ row.progress_percent|unlocalize }}"></progress>{% endif %}
+    <small>{{ row.processed_ids }} / {{ row.total_ids|default_if_none:'∞' }} ID · {{ row.completed_downloads }} видео · {{ row.failed_ids }} ошибок</small>
+  </div>
+  <div class="task-speed"><span>{{ row.current_download_bytes_per_second|filesizeformat }}/с</span><small>ETA {{ row.eta_seconds|default_if_none:'—' }}{% if row.eta_seconds != None %} с{% endif %}</small></div>
+  <div class="task-actions"><span class="badge" data-status="{{ row.status }}">{{ row.status|state_label }}</span>
+  {% if perms.API.change_job %}
+    {% if row.status == 'created' %}{% include 'API/task_button.html' with job_id=row.id operation='start' icon='play' label='Запустить' %}{% endif %}
+    {% if row.status == 'paused' or row.status == 'pausing' %}{% include 'API/task_button.html' with job_id=row.id operation='resume' icon='play' label='Продолжить' %}{% endif %}
+    {% if row.status == 'running' %}{% include 'API/task_button.html' with job_id=row.id operation='pause' icon='pause' label='Пауза' %}{% endif %}
+    {% if row.status == 'running' or row.status == 'paused' or row.status == 'pausing' or row.status == 'created' %}{% include 'API/task_button.html' with job_id=row.id operation='stop' icon='stop' label='Остановить' %}{% endif %}
+  {% endif %}</div>
+</article>
+{% empty %}
+<p class="card empty">По выбранным условиям задач нет.</p>
+{% endfor %}
+<div class="task-system muted"><span>Активных потоков <strong data-overview="active_threads">{{ overview.active_threads }}</strong></span><span>Макс. ожидание в очереди <strong data-overview="oldest_queue_wait_seconds">{{ overview.oldest_queue_wait_seconds|default_if_none:'—' }}{% if overview.oldest_queue_wait_seconds != None %} с{% endif %}</strong></span></div>

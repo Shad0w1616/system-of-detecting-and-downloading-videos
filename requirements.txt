@@ -1,0 +1,7 @@
+Django==5.2.17
+psycopg[binary]>=3.2,<4
+channels==4.3.2
+uvicorn[standard]==0.54.0
+asyncssh==2.24.1
+keyring==25.7.0
+prometheus-client==0.24.1

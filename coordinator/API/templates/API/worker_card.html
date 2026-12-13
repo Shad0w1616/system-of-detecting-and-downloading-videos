@@ -1,0 +1,38 @@
+<article class="card worker-card" data-worker="{{ worker.pk }}">
+<div class="worker-heading"><span class="badge" data-field="online" data-status="{% if worker.enabled and worker.last_heartbeat_at and worker.last_heartbeat_at > online_since %}online{% elif worker.enabled %}offline{% endif %}">{% if not worker.enabled %}Отключён{% elif worker.last_heartbeat_at and worker.last_heartbeat_at > online_since %}Онлайн{% else %}Не в сети{% endif %}</span><h2><button class="worker-open" type="button" data-worker-open aria-haspopup="dialog">{{ worker.name }}</button></h2><span class="worker-number">#{{ worker.pk }}</span></div>
+<p class="worker-address">{{ worker.ssh_user }}@{{ worker.host }}:{{ worker.ssh_port }}</p>
+<div class="worker-specs"><span>{% include 'API/icon.html' with icon='cpu' %}<span data-field="cpu-spec">— vCPU</span></span><span>{% include 'API/icon.html' with icon='ram' %}<span data-field="ram-spec">— RAM</span></span><span>{% include 'API/icon.html' with icon='hdd' %}<span data-field="disk-spec">— диск</span></span></div>
+<div class="worker-loads">
+  <div class="farm-load" data-load="cpu"><span>CPU</span><progress max="100" value="0" aria-label="CPU"></progress><span>—</span></div>
+  <div class="farm-load" data-load="ram"><span>MEM</span><progress max="100" value="0" aria-label="Память"></progress><span>—</span></div>
+  <div class="farm-load" data-load="disk"><span>Диск</span><progress max="100" value="0" aria-label="Диск"></progress><span>—</span></div>
+</div>
+<footer class="worker-footer"><span>{% if not worker.playback.storage_only %}<span title="Уникальные видео, скачанные этим агентом по журналу заданий">{{ worker.downloaded_count }} видео</span> · {% endif %}<span data-field="occupied">— занято</span></span>{% include 'API/worker_actions.html' %}</footer>
+<dialog class="worker-drawer" aria-labelledby="worker-drawer-{{ worker.pk }}">
+<header class="worker-drawer-head"><div><h2 id="worker-drawer-{{ worker.pk }}">{{ worker.name }}</h2><p class="worker-address">{{ worker.ssh_user }}@{{ worker.host }}:{{ worker.ssh_port }} · #{{ worker.pk }}</p></div><form method="dialog"><button class="secondary worker-icon" title="Закрыть" aria-label="Закрыть">×</button></form></header>
+<p class="muted"><small data-field="version">{{ worker.agent_version|default:"Версия неизвестна" }}</small> · <small data-field="heartbeat">{{ worker.last_heartbeat_at|default_if_none:'Heartbeat ещё не получен' }}</small></p>
+{% if worker.playback.storage_only %}<p class="muted storage-role">Общее хранилище · {{ worker.storage_path }}</p>{% endif %}
+{% if not worker.playback.storage_only %}<p data-field="block" class="muted">Активный блок пока неизвестен</p>
+<div data-field="materials" class="worker-materials"></div>
+{% endif %}
+<div><span data-field="disk">{{ worker.free_bytes|filesizeformat }} свободно · резерв {{ worker.min_free_space_gb }} ГБ</span><p data-field="warning" class="muted"></p></div>
+<details open><summary>Диагностика агента</summary>
+<dl class="worker-diagnostics">
+{% if not worker.playback.storage_only %}<dt>Потоки</dt><dd data-field="capacity">—</dd>
+<dt>Проверки и загрузки</dt><dd data-field="operations">—</dd>
+<dt>HTTP</dt><dd data-field="http">—</dd>
+<dt>Коды ответов</dt><dd data-field="statuses">—</dd>
+<dt>Среднее время операций</dt><dd data-field="timing">—</dd>
+{% endif %}
+<dt>Ресурсы Linux</dt><dd data-field="resources">—</dd>
+</dl></details>
+{% include 'API/worker_actions.html' %}
+{% if perms.API.change_worker %}
+{% with deployment=worker.deployments.all.0 %}
+<div class="deployment-progress" data-deployment {% if not deployment %}hidden{% endif %}>
+<p data-field="deployment-status" role="status">{% if deployment %}{{ deployment.get_action_display }} · {{ deployment.get_status_display }}{% if deployment.steps_total %} · {{ deployment.steps_done }}/{{ deployment.steps_total }} задач{% endif %}{% endif %}</p>
+<progress aria-label="Задачи Ansible выполнены" max="{{ deployment.steps_total|default:1 }}" value="{{ deployment.steps_done|default:0 }}" {% if not deployment.steps_total %}hidden{% endif %}></progress>
+<details data-deployment-output {% if not deployment.output %}hidden{% endif %}><summary>Вывод команды</summary><pre>{{ deployment.output }}</pre></details>
+</div>
+{% endwith %}
+{% endif %}</dialog></article>

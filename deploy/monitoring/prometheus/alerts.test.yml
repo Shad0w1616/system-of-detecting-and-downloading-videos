@@ -1,0 +1,231 @@
+rule_files:
+- alerts.yml
+evaluation_interval: 15s
+tests:
+- name: LESExporterDown fires after hold period
+  interval: 15s
+  input_series:
+  - series: up{job="les-coordinator",instance="fixture"}
+    values: 0+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESExporterDown
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        job: les-coordinator
+        instance: fixture
+      exp_annotations:
+        summary: LES metrics exporter is unavailable
+- name: LESDatabaseCollectionFailed fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_exporter_collection_success
+    values: 0+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESDatabaseCollectionFailed
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+      exp_annotations:
+        summary: LES exporter cannot read coordinator state
+- name: LESWorkerOffline fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_online{worker="1"}
+    values: 0+0x40
+  - series: les_worker_enabled{worker="1"}
+    values: 1+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESWorkerOffline
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 has no recent heartbeat
+- name: LESWorkerTelemetryStale fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_telemetry_fresh{worker="1"}
+    values: 0+0x40
+  - series: les_worker_online{worker="1"}
+    values: 1+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESWorkerTelemetryStale
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 telemetry is stale
+- name: LESWorkerStorageLow fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_storage_free_bytes{worker="1"}
+    values: 10+0x40
+  - series: les_worker_storage_min_free_bytes{worker="1"}
+    values: 20+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESWorkerStorageLow
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 storage is below its configured minimum
+- name: LESWorkerCPUHigh fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_cpu_usage_ratio{worker="1"}
+    values: 0.95+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESWorkerCPUHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 CPU exceeds 90 percent
+- name: LESWorkerMemoryHigh fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_memory_used_bytes{worker="1"}
+    values: 95+0x40
+  - series: les_worker_memory_total_bytes{worker="1"}
+    values: 100+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESWorkerMemoryHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 memory exceeds 90 percent
+- name: LESProcessingErrorsHigh fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_processing_errors_total{worker="1"}
+    values: 0+2x40
+  - series: les_worker_processed_total{worker="1"}
+    values: 0+10x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESProcessingErrorsHigh
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 final failures exceed 10 percent
+- name: LESExpiredLeases fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_expired_leases
+    values: 1+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESExpiredLeases
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+      exp_annotations:
+        summary: LES coordinator has expired leases awaiting recovery
+- name: LESDownloadQueueStalled fires after hold period
+  interval: 15s
+  input_series:
+  - series: les_worker_oldest_download_wait_seconds{worker="1"}
+    values: 150+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESDownloadQueueStalled
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        worker: '1'
+      exp_annotations:
+        summary: LES worker 1 download queue wait exceeds two minutes
+- name: Healthy, idle and disabled agents do not alert
+  interval: 15s
+  input_series:
+  - series: up{job="les-coordinator",instance="fixture"}
+    values: 1+0x40
+  - series: les_exporter_collection_success
+    values: 1+0x40
+  - series: les_worker_enabled{worker="1"}
+    values: 1+0x40
+  - series: les_worker_online{worker="1"}
+    values: 1+0x40
+  - series: les_worker_telemetry_fresh{worker="1"}
+    values: 1+0x40
+  - series: les_worker_storage_free_bytes{worker="1"}
+    values: 100+0x40
+  - series: les_worker_storage_min_free_bytes{worker="1"}
+    values: 20+0x40
+  - series: les_worker_cpu_usage_ratio{worker="1"}
+    values: 0.5+0x40
+  - series: les_worker_memory_used_bytes{worker="1"}
+    values: 50+0x40
+  - series: les_worker_memory_total_bytes{worker="1"}
+    values: 100+0x40
+  - series: les_worker_processed_total{worker="1"}
+    values: 0+0x40
+  - series: les_worker_processing_errors_total{worker="1"}
+    values: 0+0x40
+  - series: les_expired_leases
+    values: 0+0x40
+  - series: les_worker_oldest_download_wait_seconds{worker="1"}
+    values: 0+0x40
+  - series: les_worker_enabled{worker="2"}
+    values: 0+0x40
+  - series: les_worker_online{worker="2"}
+    values: 0+0x40
+  alert_rule_test:
+  - eval_time: 9m
+    alertname: LESExporterDown
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESDatabaseCollectionFailed
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESWorkerOffline
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESWorkerTelemetryStale
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESWorkerStorageLow
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESWorkerCPUHigh
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESWorkerMemoryHigh
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESProcessingErrorsHigh
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESExpiredLeases
+    exp_alerts: []
+  - eval_time: 9m
+    alertname: LESDownloadQueueStalled
+    exp_alerts: []
+- name: Missing exporter target is detected
+  interval: 15s
+  input_series: []
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: LESExporterDown
+    exp_alerts:
+    - exp_labels:
+        job: les-coordinator
+        severity: critical
+      exp_annotations:
+        summary: LES metrics exporter is unavailable

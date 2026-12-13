@@ -1,0 +1,8 @@
+{% url 'worker-agent-action' worker.pk operation as action_url %}
+{% if panel_ansible and not worker.deployment_configured %}
+<a class="button secondary worker-icon" data-form-modal href="{% url 'edit-worker' worker.pk %}" title="Укажите пароль пользователя в настройках сервера" aria-label="Настроить доступ для установки">{% include 'API/icon.html' with icon=glyph %}</a>
+{% else %}
+<form method="post" action="{{ action_url }}">{% csrf_token %}
+  <button class="secondary worker-icon" title="{{ label }}" aria-label="{{ label }}">{% include 'API/icon.html' with icon=glyph %}</button>
+</form>
+{% endif %}

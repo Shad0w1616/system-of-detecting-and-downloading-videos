@@ -1,0 +1,6 @@
+# Copy to vm1.yml, then encrypt it with: ansible-vault encrypt host_vars/vm1.yml
+agent_worker_id: 2
+agent_token: REPLACE_WITH_TOKEN_FOR_WORKER_2
+agent_storage_path: /srv/les/videos
+# Required only for non-interactive updates from the coordinator panel:
+ansible_become_password: REPLACE_WITH_VM1_SUDO_PASSWORD
