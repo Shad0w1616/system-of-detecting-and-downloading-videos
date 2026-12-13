@@ -28,7 +28,8 @@ ansible/group_vars/**/*.yaml
 *.sqlite3-*
 *.before-nfs
 tmp/
-.pytest_cache/*.crt
+.pytest_cache/
+*.crt
 *.log
 *.mp4
 *.m3u8
@@ -36,3 +37,32 @@ tmp/
 *.bak
 *.sql
 
+# Local archives, backups and runtime diagnostics
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.*
+*.tgz
+*.gz
+*.bz2
+*.xz
+*.zst
+*.backup
+*.bak.*
+*.old
+*.orig
+*.dump.*
+*.sql.*
+*.log.*
+*.journal
+*.jsonl
+*.ndjson
+*.trace
+*.out
+*.err
+*.evtx
+*.pcap
+*.pcapng
+backups/
+logs/

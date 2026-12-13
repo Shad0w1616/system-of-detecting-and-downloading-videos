@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LES · Демо панели</title>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<header><div class="brand">LES <span>Координатор видео</span></div><span class="badge">Демо · вымышленные данные</span></header>
+<div class="layout">
+<nav aria-label="Разделы панели">
+<a href="#overview">Обзор</a><a href="#agents">Агенты</a><a href="#jobs">Задания</a><a href="#metrics">Мониторинг</a>
+</nav>
+<main>
+<section id="overview">
+<h1>Обзор системы</h1>
+<p>Распределённая обработка видео · пример работы трёх агентов</p>
+<div class="cards">
+<article><small>Агенты онлайн</small><strong>2 из 3</strong></article>
+<article><small>Активные задания</small><strong>1</strong></article>
+<article><small>Видео сохранено</small><strong>18</strong></article>
+<article><small>Выданные блоки</small><strong>4</strong></article>
+</div>
+<article class="wide"><h2>Последние события</h2>
+<ul class="events"><li><time>14:42:18</time> Агент «Север» подтвердил блок 24</li><li><time>14:42:10</time> Видео 40827 сохранено</li><li><time>14:41:58</time> Просроченный блок 25 возвращён в очередь</li><li><time>14:41:34</time> Агент «Запад» запросил следующий блок</li></ul></article>
+</section>
+<section id="agents" hidden>
+<h1>Состояние агентов</h1><p>Heartbeat, текущая работа и ресурсы Linux-агентов</p>
+<div class="cards agents">
+<article><span class="status">Онлайн</span><h2>Север</h2><p>Heartbeat 4 с назад · блок 24</p><label>CPU <meter min="0" max="100" value="48">48%</meter> 48%</label><label>Память <meter min="0" max="100" value="36">36%</meter> 36%</label><label>Диск <meter min="0" max="100" value="54">54%</meter> 54%</label></article>
+<article><span class="status">Онлайн</span><h2>Запад</h2><p>Heartbeat 8 с назад · блок 26</p><label>CPU <meter min="0" max="100" value="27">27%</meter> 27%</label><label>Память <meter min="0" max="100" value="44">44%</meter> 44%</label><label>Диск <meter min="0" max="100" value="62">62%</meter> 62%</label></article>
+<article><span class="status muted">Не в сети</span><h2>Восток</h2><p>Heartbeat 3 мин назад</p><p>Аренда блока 25 истекла. Блок доступен для повторной выдачи.</p></article>
+</div>
+</section>
+<section id="jobs" hidden>
+<h1>Задания и результаты</h1><p>Фильтры и результаты обработки выбранного задания</p>
+<article class="wide"><h2>Задание № 12 · Пример обработки</h2><p data-job-status>Выполняется · 18 из 24 обработано</p><progress value="18" max="24">75%</progress>
+<div class="actions"><button type="button" data-job-toggle>Поставить на паузу</button><label for="job-filter">Показать</label><select id="job-filter"><option value="">Все результаты</option><option value="saved">Сохранено</option><option value="missing">Не найдено</option><option value="retry">Повтор</option></select></div>
+<table><thead><tr><th scope="col">ID</th><th scope="col">Агент</th><th scope="col">Результат</th><th scope="col">Размер</th></tr></thead><tbody>
+<tr data-result="saved"><td>40827</td><td>Север</td><td>Сохранено</td><td>96 МБ</td></tr>
+<tr data-result="saved"><td>40826</td><td>Запад</td><td>Сохранено</td><td>43 МБ</td></tr>
+<tr data-result="missing"><td>40825</td><td>Запад</td><td>Не найдено</td><td>—</td></tr>
+<tr data-result="retry"><td>40824</td><td>Восток</td><td>Ожидает повторной выдачи</td><td>—</td></tr>
+</tbody></table></article>
+</section>
+<section id="metrics" hidden>
+<h1>Мониторинг ресурсов</h1><p>Макет дашборда по мотивам конфигурации Grafana · демонстрационные ряды</p>
+<div class="cards metrics">
+<article><h2>CPU агентов</h2><p>Север · 48%</p><div class="chart" data-series="18,23,39,34,52,48,37,44,55,48" aria-hidden="true"></div></article>
+<article><h2>Входящий трафик</h2><p>Запад · 7,4 МБ/с</p><div class="chart" data-series="12,26,47,38,61,52,69,55,64,74" aria-hidden="true"></div></article>
+<article><h2>Активные блоки</h2><p>Координатор · 4</p><div class="chart" data-series="20,30,30,40,50,50,40,40,40,40" aria-hidden="true"></div></article>
+<article><h2>Использование памяти</h2><p>Запад · 44%</p><div class="chart" data-series="30,35,34,39,41,38,42,45,43,44" aria-hidden="true"></div></article>
+</div>
+</section>
+</main>
+</div>
+</body>
+</html>

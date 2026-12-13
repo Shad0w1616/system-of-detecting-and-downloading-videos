@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
     network_mode: host
     entrypoint: [python, /app/deploy/compose/vm_relay.py]
-    command: ['--bind', '0.0.0.0', '--port', '18500', '--subnet', '${LES_VM_SUBNET:-192.168.56.0/24}', '--key-file', '/run/les/django-key']
+    command: ['--bind', '0.0.0.0', '--port', '18500', '--subnet', '${LES_VM_SUBNET:-192.0.2.0/24}', '--key-file', '/run/les/django-key']
     volumes:
       - settings:/run/les:ro
     depends_on:
